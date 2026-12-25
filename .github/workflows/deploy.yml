@@ -1,4 +1,29 @@
-- name: Find Flutter Project
+name: Build Pantry Mate APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Find Flutter Project
         id: project
         run: |
           FILE=$(find . -name pubspec.yaml | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
