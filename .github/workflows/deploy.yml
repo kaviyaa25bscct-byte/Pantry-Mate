@@ -1,19 +1,14 @@
 name: Build Pantry Mate APK
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   build:
-    name: Build Android APK
     runs-on: ubuntu-latest
-
-    defaults:
-      run:
-        working-directory: Source-Code
 
     steps:
       - name: Checkout Repository
@@ -29,17 +24,27 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          cache: true
+
+      - name: Find Flutter Project
+        run: |
+          PROJECT_DIR=$(dirname "$(find . -name pubspec.yaml -not -path '*/.dart_tool/*' | head -n 1)")
+          if [ -z "$PROJECT_DIR" ] || [ "$PROJECT_DIR" = "." ]; then
+            PROJECT_DIR="."
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Flutter project: $PROJECT_DIR"
 
       - name: Install Dependencies
         run: flutter pub get
+        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build APK
         run: flutter build apk --release
+        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Pantry-Mate-APK
-          path: Source-Code/build/app/outputs/flutter-apk/app-release.apk
-          retention-days: 30
+          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
