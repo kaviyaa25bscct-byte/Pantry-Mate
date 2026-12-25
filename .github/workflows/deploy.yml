@@ -1,50 +1,20 @@
-name: Build Pantry Mate APK
-
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-
-      - name: Find Flutter Project
+- name: Find Flutter Project
+        id: project
         run: |
-          PROJECT_DIR=$(dirname "$(find . -name pubspec.yaml -not -path '*/.dart_tool/*' | head -n 1)")
-          if [ -z "$PROJECT_DIR" ] || [ "$PROJECT_DIR" = "." ]; then
-            PROJECT_DIR="."
-          fi
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-          echo "Flutter project: $PROJECT_DIR"
+          FILE=$(find . -name pubspec.yaml | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          if [ -z "$FILE" ]; then echo "No pubspec.yaml in repo"; exit 1; fi
+          echo "dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
 
       - name: Install Dependencies
+        working-directory: ${{ steps.project.outputs.dir }}
         run: flutter pub get
-        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build APK
+        working-directory: ${{ steps.project.outputs.dir }}
         run: flutter build apk --release
-        working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Pantry-Mate-APK
-          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+          name: pantry-mate-apk
+          path: ${{ steps.project.outputs.dir }}/build/app/outputs/flutter-apk/app-release.apk
